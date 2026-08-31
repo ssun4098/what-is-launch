@@ -1,0 +1,18 @@
+# 환경 변수 (Slack 토큰 등 비밀값)
+.env
+
+# 파이썬
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 실행 중 자동 생성되는 급식표 파일
+student_hall_menu.xlsx
+student_hall_menu.meta.json
+
+# 디버그용 HTML 덤프
+debug_*.html
+
+# 백업 파일
+*.bak
