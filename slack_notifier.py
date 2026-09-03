@@ -107,9 +107,36 @@ def _menu_column(label, menus, day, is_today=False):
     # 이름을 굵게 + 앞뒤 공백으로 띄우고, 아래에 구분선과 빈 줄을 넣어 눈에 띄게 합니다.
     header = f"{emoji}  *{name}*\n{rule}\n"
 
-    items = menus.get(day) or []
-    if not items:
+    body = _menu_body(menus.get(day), is_today)
+    if not body:
         return f"{header}\n_메뉴 없음_"
 
-    lines = [f"• *{menu}*" if is_today else f"• {menu}" for menu in items]
-    return header + "\n" + "\n".join(lines)
+    return header + "\n" + body
+
+
+def _menu_body(day_menu, is_today):
+    """
+    하루치 메뉴를 글자로 만듭니다. 메뉴가 없으면 빈 글자를 돌려줍니다.
+
+    급식소마다 담겨 오는 모양이 다릅니다.
+      생활관   : ['된장국', '제육볶음']              -> 그대로 쭉 나열
+      학생회관 : {'정식': [...], '푸드 단품': [...]}  -> 구분 이름을 붙여 나눠서 표시
+    """
+    if not day_menu:
+        return ""
+
+    # 구분이 없는 급식소는 '이름 없는 구분' 하나만 있는 것처럼 모양을 맞춰 줍니다.
+    sections = day_menu if isinstance(day_menu, dict) else {None: day_menu}
+
+    blocks = []
+    for section_name, items in sections.items():
+        if not items:
+            continue
+        lines = [f"• *{menu}*" if is_today else f"• {menu}" for menu in items]
+        if section_name:
+            # 구분 이름은 〔 〕 로 감싸서 메뉴 이름과 헷갈리지 않게 합니다.
+            lines.insert(0, f"〔{section_name}〕")
+        blocks.append("\n".join(lines))
+
+    # 구분끼리는 빈 줄을 하나 넣어 서로 떨어져 보이게 합니다.
+    return "\n\n".join(blocks)

@@ -19,12 +19,22 @@ from config import (
 from utils import clean_text, fetch_html
 
 # 엑셀 파일에서 메뉴가 적힌 위치
-#   D6~H6 : 월~금 날짜
-#   D7~H14: 요일별 메뉴 (한 요일당 8칸)
+#   D6~H6  : 월~금 날짜
+#   D7~H14 : 정식      (한 요일당 8칸)
+#   D15~H16: 푸드 단품  (한 요일당 2칸)
+#   D17~H17: 푸드 상시  (한 요일당 1칸, 매일 같은 메뉴)
 # pandas 는 0부터 세므로 엑셀의 7행 = 6, D열 = 3 이 됩니다.
-MENU_FIRST_ROW = 6
-MENU_LAST_ROW = 13
+#
+# (이름, 시작 행, 끝 행) 짝입니다. 이름은 엑셀 C열에 적힌 구분 이름과 같습니다.
+MENU_SECTIONS = [
+    ('정식', 6, 13),
+    ('푸드 단품', 14, 15),
+    ('푸드 상시', 16, 16),
+]
 WEEKDAY_COLUMNS = {'월': 3, '화': 4, '수': 5, '목': 6, '금': 7}
+
+# 메뉴가 없는 칸에 들어 있는 표시들 (예: 월요일 푸드 단품은 '-')
+EMPTY_MARKS = {'-', '--', '_', '.'}
 
 
 # ===== 메모 파일 (어느 게시글 엑셀을 받아뒀는지 기록) =====
@@ -99,8 +109,14 @@ def parse_excel():
     """
     내려받은 엑셀에서 요일별 메뉴를 뽑아냅니다.
 
+    '정식' 과 '푸드 단품/상시' 는 서로 다른 코너라서 구분해서 담아 줍니다.
+    (메뉴가 하나도 없는 구분은 아예 넣지 않습니다.)
+
     돌려주는 값 예시:
-        {'월': ['쌀밥', '미역국', ...], '화': [...], ...}
+        {'화': {'정식': ['쌀밥', '고소한 시래기된장국', ...],
+                '푸드 단품': ['우동&불닭볼카츠', '통소세지오므라이스'],
+                '푸드 상시': ['라면 / 라면정식 / 제육덮밥 / 돈까스']},
+         '수': {...}, ...}
     """
     if not os.path.exists(STUDENT_HALL_EXCEL_PATH):
         print("❌ 엑셀 파일이 없습니다.")
@@ -113,19 +129,32 @@ def parse_excel():
 
         menus = {}
         for day, column in WEEKDAY_COLUMNS.items():
-            menu_items = []
-            for row in range(MENU_FIRST_ROW, MENU_LAST_ROW + 1):
-                cell_value = df.iloc[row, column]
-                if pd.isna(cell_value):  # 빈 칸은 건너뜁니다
-                    continue
-                menu_text = clean_text(cell_value)
-                if menu_text:
-                    menu_items.append(menu_text)
-            menus[day] = menu_items
+            sections = {}
+            for section_name, first_row, last_row in MENU_SECTIONS:
+                items = _read_menu_cells(df, column, first_row, last_row)
+                if items:
+                    sections[section_name] = items
+            menus[day] = sections
 
-        print(f"✅ 엑셀 파싱 완료: {list(menus.keys())} 요일 추출됨")
+        counts = {day: sum(len(items) for items in sections.values())
+                  for day, sections in menus.items()}
+        print(f"✅ 엑셀 파싱 완료: {counts}")
         return menus
 
     except Exception as e:
         print(f"❌ 엑셀 파싱 실패: {e}")
         return {}
+
+
+def _read_menu_cells(df, column, first_row, last_row):
+    """한 요일(열)의 정해진 행 범위에서 메뉴 이름들을 목록으로 뽑아냅니다."""
+    items = []
+    for row in range(first_row, last_row + 1):
+        cell_value = df.iloc[row, column]
+        if pd.isna(cell_value):  # 빈 칸은 건너뜁니다
+            continue
+        menu_text = clean_text(cell_value)
+        if not menu_text or menu_text in EMPTY_MARKS:  # '-' 같은 표시도 건너뜁니다
+            continue
+        items.append(menu_text)
+    return items

@@ -97,10 +97,15 @@ python Main.py
 급식표 엑셀은 고정된 서식을 사용합니다.
 
 - `D6~H6` : 월~금 날짜
-- `D7~H14` : 요일별 메뉴 (한 요일당 8칸)
+- `D7~H14` : 정식 (한 요일당 8칸)
+- `D15~H16` : 푸드 단품 (한 요일당 2칸, 없는 날은 `-`)
+- `D17~H17` : 푸드 상시 (한 요일당 1칸, 매일 같은 메뉴)
+
+정식 / 푸드 단품 / 푸드 상시는 서로 다른 코너라서, Slack 메시지에도
+`〔정식〕` `〔푸드 단품〕` `〔푸드 상시〕` 로 나뉘어 표시됩니다.
 
 서식이 바뀌면 [student_hall_excel.py](student_hall_excel.py) 위쪽의
-`MENU_FIRST_ROW`, `MENU_LAST_ROW`, `WEEKDAY_COLUMNS` 값을 수정하면 됩니다.
+`MENU_SECTIONS`, `WEEKDAY_COLUMNS` 값을 수정하면 됩니다.
 
 ---
 
